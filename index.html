@@ -319,6 +319,53 @@ function dashedTearLine(ctx, x1,y1,x2,y2,color){
   ctx.restore();
 }
 
+function beachHut(ctx, x, y, scale, color){
+  ctx.save();
+  ctx.translate(x,y);
+  ctx.scale(scale,scale);
+  ctx.fillStyle = color;
+  // roof (triangle, thatched)
+  ctx.beginPath();
+  ctx.moveTo(-34,0);
+  ctx.lineTo(0,-32);
+  ctx.lineTo(34,0);
+  ctx.closePath();
+  ctx.fill();
+  // walls
+  ctx.fillRect(-22,0,44,30);
+  // door
+  ctx.save();
+  ctx.globalCompositeOperation = 'destination-out';
+  ctx.fillRect(-7,10,14,20);
+  ctx.restore();
+  // stilts
+  ctx.fillRect(-20,30,4,14);
+  ctx.fillRect(16,30,4,14);
+  ctx.restore();
+}
+
+function beachStrip(ctx, x, y, w, color, sandColor){
+  ctx.save();
+  // sand band
+  ctx.fillStyle = sandColor;
+  ctx.fillRect(x, y, w, 46);
+  // wave on top of sand
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  for(let i=0;i<=w;i+=6){
+    const yy = y + Math.sin(i/22)*5;
+    if(i===0) ctx.moveTo(x+i,yy); else ctx.lineTo(x+i,yy);
+  }
+  ctx.stroke();
+  // huts along the strip
+  beachHut(ctx, x+w*0.18, y+18, 0.55, color);
+  beachHut(ctx, x+w*0.82, y+18, 0.55, color);
+  // small palms flanking
+  palmTree(ctx, x+w*0.5, y+40, 0.6, color);
+  ctx.restore();
+}
+
 function barcode(ctx, x, y, w, h, color){
   ctx.save();
   ctx.fillStyle = color;
@@ -378,15 +425,11 @@ function drawFrame(img){
   ctx.font = '800 30px -apple-system, Helvetica, sans-serif';
   ctx.fillText('G O A · 2 0 2 6', S/2, 148);
 
-  pill(ctx, S/2-200, S-140, 400, 56, CORAL, '#fff', '#FrameInGoa', '800 26px -apple-system, Helvetica, sans-serif');
-  ctx.fillStyle = GREEN;
-  ctx.font='600 20px -apple-system, Helvetica, sans-serif';
-  ctx.textAlign='center';
-  ctx.fillText('28–31 OCT · GOA, INDIA', S/2, S-56);
+  pill(ctx, S/2-200, 918, 400, 52, CORAL, '#fff', '#FrameInGoa', '800 24px -apple-system, Helvetica, sans-serif');
 
   stampCorner(ctx, S-150, 40, 110, GREEN);
-  palmTree(ctx, 70, S-90, 1.1, GREEN);
   sunburst(ctx, 90, 90, 26, 10, GOLD);
+  beachStrip(ctx, margin*0.55, S-margin*0.55-52, S-margin*1.1, GREEN, '#ead9ad');
 }
 
 // ================= CARD =================
@@ -397,7 +440,7 @@ const TITLES = [
 ];
 
 function drawCard(img, name, role){
-  const W = 1080, H = 1180;
+  const W = 1080, H = 1260;
   canvas.width = W; canvas.height = H;
 
   ctx.fillStyle = CREAM;
@@ -462,18 +505,19 @@ function drawCard(img, name, role){
   ctx.fillText('"' + title + '"', W/2, plateY+180);
 
   dashedTearLine(ctx, 70, plateY+220, W-70, plateY+220, GREEN);
-  waveLine(ctx, 70, plateY+250, W-140, 6, CORAL);
+
+  beachStrip(ctx, 34, plateY+236, W-68, GREEN, '#ead9ad');
 
   ctx.textAlign='left';
   ctx.font='700 20px -apple-system, Helvetica, sans-serif';
   ctx.fillStyle = GREEN;
   const idNum = 'HH-GOA-' + Math.floor(1000+Math.random()*8999);
-  ctx.fillText('BUILDER ID  #' + idNum, 70, plateY+300);
+  ctx.fillText('BUILDER ID  #' + idNum, 70, plateY+330);
   ctx.font='600 18px -apple-system, Helvetica, sans-serif';
   ctx.fillStyle = '#5a6b5f';
-  ctx.fillText('#FrameInGoa', 70, plateY+330);
+  ctx.fillText('#FrameInGoa', 70, plateY+360);
 
-  barcode(ctx, W-330, plateY+280, 260, 50, GREEN);
+  barcode(ctx, W-330, plateY+310, 260, 50, GREEN);
 }
 
 // ---------- download / share ----------
