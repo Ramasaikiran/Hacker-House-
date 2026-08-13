@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HH Goa 2026 — Frame & ID Generator</title>
+<style>
+  :root{
+    --green:#123524; --green-deep:#0b241a; --cream:#f6ecd4; --gold:#f2b632;
+    --coral:#e85c6b; --ink:#0b1220;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+    background:
+      radial-gradient(circle at 20% 0%, #1c4a33 0%, transparent 55%),
+      linear-gradient(180deg,var(--green-deep) 0%, #0a1a12 100%);
+    color:var(--cream); min-height:100vh; padding-bottom:60px;
+  }
+  header{ text-align:center; padding:30px 16px 10px; }
+  header .tag{
+    display:inline-block; background:var(--coral); color:#fff; font-size:11px;
+    font-weight:800; letter-spacing:1.5px; padding:4px 12px; border-radius:20px;
+    margin-bottom:10px; text-transform:uppercase;
+  }
+  header h1{
+    margin:0; font-size:26px; letter-spacing:0.5px; font-weight:800; color:var(--gold);
+    text-shadow:2px 2px 0 rgba(0,0,0,0.3);
+  }
+  header p{margin:6px 0 0; font-size:12px; color:#c9d8cd; letter-spacing:1px;}
+  .wrap{max-width:480px; margin:0 auto; padding:0 16px;}
+  .tabs{display:flex; gap:8px; margin:20px 0;}
+  .tab{
+    flex:1; padding:11px; text-align:center; border-radius:10px;
+    background:#0e2a1c; border:1px solid #1e4531; cursor:pointer;
+    font-size:13px; font-weight:700; color:#8fae9a; transition:.15s;
+  }
+  .tab.active{background:var(--gold); color:#1a2b1f; border-color:var(--gold);}
+  .card{
+    background:#0e2a1c; border:1px solid #1e4531; border-radius:16px;
+    padding:16px; margin-bottom:14px;
+  }
+  label{display:block; font-size:11px; color:#8fae9a; margin:10px 0 5px; letter-spacing:0.5px; text-transform:uppercase;}
+  input[type=text]{
+    width:100%; padding:11px 12px; border-radius:10px; border:1px solid #1e4531;
+    background:var(--cream); color:#12291c; font-size:14px; font-weight:600;
+  }
+  .upload-box{
+    border:2px dashed #2d5a41; border-radius:12px; padding:24px 12px;
+    text-align:center; cursor:pointer; position:relative; transition:.15s;
+    background:rgba(255,255,255,0.02);
+  }
+  .upload-box.has-img{border-style:solid; border-color:var(--gold); padding:8px;}
+  .upload-box input{position:absolute; inset:0; opacity:0; cursor:pointer; z-index:5; width:100%; height:100%;}
+  .upload-box p{margin:0; font-size:13px; color:#8fae9a;}
+  .preview-thumb{max-width:100%; max-height:140px; border-radius:8px; display:block; margin:0 auto;}
+  canvas{width:100%; border-radius:14px; display:block; background:var(--cream);}
+  .btn{
+    width:100%; padding:14px; border-radius:12px; border:none;
+    font-weight:800; font-size:14px; cursor:pointer; margin-top:10px;
+    letter-spacing:0.3px;
+  }
+  .btn-primary{background:var(--gold); color:#1a2b1f;}
+  .btn-share{background:#000; color:#fff; border:1px solid #333;}
+  .btn:disabled{opacity:.4; cursor:not-allowed;}
+  .status{font-size:12px; color:#8fae9a; text-align:center; margin-top:8px; min-height:16px;}
+  .hidden{display:none !important;}
+  .row2{display:flex; gap:8px;}
+  .row2 > div{flex:1;}
+  footer{text-align:center; font-size:11px; color:#4f6b58; margin-top:20px; letter-spacing:1px;}
+</style>
+</head>
+<body>
+
+<header>
+  <span class="tag">28–31 Oct · Goa, India</span>
+  <h1>🌴 HACKER HOUSE GOA</h1>
+  <p>BUILD YOUR 2026 FRAME OR BUILDER ID</p>
+</header>
+
+<div class="wrap">
+
+  <div class="tabs">
+    <div class="tab active" data-mode="frame">PFP Frame</div>
+    <div class="tab" data-mode="card">Builder ID Card</div>
+  </div>
+
+  <div class="card">
+    <label>Your photo</label>
+    <div class="upload-box" id="uploadBox">
+      <input type="file" id="fileInput" accept="image/*">
+      <p id="uploadHint">Tap to upload a photo (JPG / PNG / HEIC)</p>
+      <img id="thumb" class="preview-thumb hidden">
+    </div>
+
+    <div id="cardFields" class="hidden">
+      <div class="row2">
+        <div>
+          <label>Name</label>
+          <input type="text" id="nameInput" maxlength="24" placeholder="Your name">
+        </div>
+        <div>
+          <label>Stack / Role</label>
+          <input type="text" id="roleInput" maxlength="20" placeholder="e.g. Full-stack">
+        </div>
+      </div>
+    </div>
+
+    <button class="btn btn-primary" id="generateBtn" disabled>Generate</button>
+    <div class="status" id="status"></div>
+  </div>
+
+  <div class="card hidden" id="resultCard">
+    <canvas id="canvas"></canvas>
+    <button class="btn btn-primary" id="downloadBtn">Download image</button>
+    <button class="btn btn-share" id="shareBtn">Share to X</button>
+    <div class="status" id="shareStatus"></div>
+  </div>
+
+</div>
+
+<footer>#FrameInGoa · HH GOA 2026</footer>
+
+<script>
+const state = { mode:'frame', img:null };
+const fileInput = document.getElementById('fileInput');
+const uploadBox = document.getElementById('uploadBox');
+const uploadHint = document.getElementById('uploadHint');
+const thumb = document.getElementById('thumb');
+const generateBtn = document.getElementById('generateBtn');
+const status = document.getElementById('status');
+const cardFields = document.getElementById('cardFields');
+const nameInput = document.getElementById('nameInput');
+const roleInput = document.getElementById('roleInput');
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+const resultCard = document.getElementById('resultCard');
+const downloadBtn = document.getElementById('downloadBtn');
+const shareBtn = document.getElementById('shareBtn');
+const shareStatus = document.getElementById('shareStatus');
+
+document.querySelectorAll('.tab').forEach(tab=>{
+  tab.addEventListener('click', ()=>{
+    document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+    tab.classList.add('active');
+    state.mode = tab.dataset.mode;
+    cardFields.classList.toggle('hidden', state.mode !== 'card');
+    resultCard.classList.add('hidden');
+  });
+});
+
+uploadBox.addEventListener('click', (e)=>{
+  if(e.target === fileInput) return;
+  fileInput.click();
+});
+
+fileInput.addEventListener('change', async (e)=>{
+  const file = e.target.files[0];
+  if(!file) return;
+  status.textContent = 'Loading photo…';
+  try{
+    const bitmap = await loadImage(file);
+    state.img = bitmap;
+    thumb.src = bitmap.src;
+    thumb.classList.remove('hidden');
+    uploadHint.classList.add('hidden');
+    uploadBox.classList.add('has-img');
+    generateBtn.disabled = false;
+    status.textContent = 'Photo loaded. Hit Generate.';
+  }catch(err){
+    status.textContent = 'Could not read that image. Try JPG or PNG.';
+  }
+});
+
+function loadImage(file){
+  return new Promise((resolve, reject)=>{
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = ()=> resolve(img);
+    img.onerror = ()=> reject(new Error('decode failed'));
+    img.src = url;
+  });
+}
+
+generateBtn.addEventListener('click', ()=>{
+  if(!state.img) return;
+  if(state.mode === 'frame'){
+    drawFrame(state.img);
+  } else {
+    drawCard(state.img, nameInput.value.trim() || 'Builder', roleInput.value.trim() || 'Full-stack');
+  }
+  resultCard.classList.remove('hidden');
+  resultCard.scrollIntoView({behavior:'smooth'});
+});
+
+// ---------- palette ----------
+const GREEN = '#123524';
+const CREAM = '#f6ecd4';
+const GOLD = '#f2b632';
+const CORAL = '#e85c6b';
+const INK = '#1a2b1f';
+
+// ---------- shape helpers ----------
+function coverDraw(ctx, img, x, y, w, h){
+  const ir = img.width / img.height;
+  const tr = w / h;
+  let sx,sy,sw,sh;
+  if(ir > tr){
+    sh = img.height; sw = sh * tr;
+    sx = (img.width - sw)/2; sy = 0;
+  } else {
+    sw = img.width; sh = sw / tr;
+    sx = 0; sy = (img.height - sh)/2;
+  }
+  ctx.drawImage(img, sx, sy, sw, sh, x, y, w, h);
+}
+
+function roundRectPath(ctx,x,y,w,h,r){
+  ctx.beginPath();
+  ctx.moveTo(x+r,y);
+  ctx.arcTo(x+w,y,x+w,y+h,r);
+  ctx.arcTo(x+w,y+h,x,y+h,r);
+  ctx.arcTo(x,y+h,x,y,r);
+  ctx.arcTo(x,y,x+w,y,r);
+  ctx.closePath();
+}
+
+function pill(ctx, x, y, w, h, fill, textColor, text, font){
+  roundRectPath(ctx, x, y, w, h, h/2);
+  ctx.fillStyle = fill;
+  ctx.fill();
+  ctx.fillStyle = textColor;
+  ctx.font = font;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(text, x+w/2, y+h/2+1);
+}
+
+function palmTree(ctx, x, y, scale, color){
+  ctx.save();
+  ctx.translate(x,y);
+  ctx.scale(scale,scale);
+  ctx.strokeStyle = color;
+  ctx.fillStyle = color;
+  ctx.lineWidth = 5;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(0,0);
+  ctx.quadraticCurveTo(-6,-30,2,-60);
+  ctx.stroke();
+  for(let i=0;i<6;i++){
+    const angle = -Math.PI/2 + (i-2.5)*0.45;
+    ctx.beginPath();
+    ctx.moveTo(2,-60);
+    ctx.quadraticCurveTo(2+Math.cos(angle)*22, -60+Math.sin(angle)*22, 2+Math.cos(angle)*40, -60+Math.sin(angle)*38);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function sunburst(ctx, cx, cy, r, rays, color){
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.arc(cx,cy,r,0,Math.PI*2);
+  ctx.stroke();
+  for(let i=0;i<rays;i++){
+    const a = (i/rays)*Math.PI*2;
+    ctx.beginPath();
+    ctx.moveTo(cx+Math.cos(a)*(r+6), cy+Math.sin(a)*(r+6));
+    ctx.lineTo(cx+Math.cos(a)*(r+16), cy+Math.sin(a)*(r+16));
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function stampCorner(ctx, x, y, size, color){
+  ctx.save();
+  ctx.translate(x,y);
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 3;
+  ctx.setLineDash([6,4]);
+  ctx.strokeRect(0,0,size,size);
+  ctx.setLineDash([]);
+  ctx.font = '700 13px -apple-system, Helvetica, sans-serif';
+  ctx.fillStyle = color;
+  ctx.textAlign='center';
+  ctx.fillText('GOA', size/2, size*0.4);
+  ctx.font = '600 10px -apple-system, Helvetica, sans-serif';
+  ctx.fillText('INDIA', size/2, size*0.58);
+  palmTree(ctx, size/2, size*0.85, 0.35, color);
+  ctx.restore();
+}
+
+function waveLine(ctx, x, y, w, amp, color){
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  for(let i=0;i<=w;i+=4){
+    const yy = y + Math.sin(i/18)*amp;
+    if(i===0) ctx.moveTo(x+i,yy); else ctx.lineTo(x+i,yy);
+  }
+  ctx.stroke();
+  ctx.restore();
+}
+
+function dashedTearLine(ctx, x1,y1,x2,y2,color){
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 2;
+  ctx.setLineDash([6,6]);
+  ctx.beginPath();
+  ctx.moveTo(x1,y1);
+  ctx.lineTo(x2,y2);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.restore();
+}
+
+function barcode(ctx, x, y, w, h, color){
+  ctx.save();
+  ctx.fillStyle = color;
+  let cx = x;
+  while(cx < x+w){
+    const bw = 1.5 + Math.random()*3.5;
+    if(Math.random() > 0.35) ctx.fillRect(cx, y, bw, h);
+    cx += bw + 1.5;
+  }
+  ctx.restore();
+}
+
+// ================= FRAME =================
+function drawFrame(img){
+  const S = 1080;
+  canvas.width = S; canvas.height = S;
+
+  ctx.fillStyle = CREAM;
+  ctx.fillRect(0,0,S,S);
+
+  const margin = 64;
+  ctx.save();
+  ctx.strokeStyle = GREEN;
+  ctx.lineWidth = 3;
+  ctx.setLineDash([10,7]);
+  ctx.strokeRect(margin*0.55, margin*0.55, S-margin*1.1, S-margin*1.1);
+  ctx.setLineDash([]);
+  ctx.restore();
+
+  const r = 340;
+  const cx = S/2, cy = S/2 + 20;
+
+  ctx.beginPath(); ctx.arc(cx,cy,r+34,0,Math.PI*2); ctx.strokeStyle=CORAL; ctx.lineWidth=10; ctx.stroke();
+  ctx.beginPath(); ctx.arc(cx,cy,r+18,0,Math.PI*2); ctx.strokeStyle=GOLD; ctx.lineWidth=8; ctx.stroke();
+  ctx.save();
+  ctx.setLineDash([4,7]);
+  ctx.beginPath(); ctx.arc(cx,cy,r+6,0,Math.PI*2); ctx.strokeStyle=GREEN; ctx.lineWidth=3; ctx.stroke();
+  ctx.restore();
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(cx,cy,r,0,Math.PI*2);
+  ctx.clip();
+  coverDraw(ctx, img, cx-r, cy-r, r*2, r*2);
+  ctx.restore();
+
+  ctx.beginPath(); ctx.arc(cx,cy,r,0,Math.PI*2); ctx.strokeStyle=GREEN; ctx.lineWidth=6; ctx.stroke();
+
+  roundRectPath(ctx, S/2-260, 76, 520, 96, 14);
+  ctx.fillStyle = GREEN; ctx.fill();
+  ctx.strokeStyle = GOLD; ctx.lineWidth=3; roundRectPath(ctx, S/2-260, 76, 520, 96, 14); ctx.stroke();
+  ctx.fillStyle = GOLD;
+  ctx.font = '800 40px -apple-system, Helvetica, sans-serif';
+  ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillText('HACKER HOUSE', S/2, 108);
+  ctx.fillStyle = CORAL;
+  ctx.font = '800 30px -apple-system, Helvetica, sans-serif';
+  ctx.fillText('G O A · 2 0 2 6', S/2, 148);
+
+  pill(ctx, S/2-200, S-140, 400, 56, CORAL, '#fff', '#FrameInGoa', '800 26px -apple-system, Helvetica, sans-serif');
+  ctx.fillStyle = GREEN;
+  ctx.font='600 20px -apple-system, Helvetica, sans-serif';
+  ctx.textAlign='center';
+  ctx.fillText('28–31 OCT · GOA, INDIA', S/2, S-56);
+
+  stampCorner(ctx, S-150, 40, 110, GREEN);
+  palmTree(ctx, 70, S-90, 1.1, GREEN);
+  sunburst(ctx, 90, 90, 26, 10, GOLD);
+}
+
+// ================= CARD =================
+const TITLES = [
+  'Chaos Coordinator','Ship-It Specialist','Bug Whisperer','Prod Pyromaniac',
+  'Late Night Builder','Coffee-to-Code Converter','Deploy Daredevil','Feature Alchemist',
+  'Terminal Wizard','Merge Conflict Survivor'
+];
+
+function drawCard(img, name, role){
+  const W = 1080, H = 1180;
+  canvas.width = W; canvas.height = H;
+
+  ctx.fillStyle = CREAM;
+  ctx.fillRect(0,0,W,H);
+
+  ctx.strokeStyle = GREEN; ctx.lineWidth = 6;
+  ctx.strokeRect(20,20,W-40,H-40);
+  ctx.save();
+  ctx.setLineDash([5,6]);
+  ctx.strokeStyle = GREEN; ctx.lineWidth=2;
+  ctx.strokeRect(34,34,W-68,H-68);
+  ctx.restore();
+
+  ctx.fillStyle = GREEN;
+  ctx.fillRect(20,20,W-40,150);
+  ctx.fillStyle = GOLD;
+  ctx.font='800 30px -apple-system, Helvetica, sans-serif';
+  ctx.textAlign='center';
+  ctx.fillText('HACKER HOUSE', W/2, 78);
+  ctx.font='800 56px -apple-system, Helvetica, sans-serif';
+  ctx.fillStyle = '#fff';
+  ctx.fillText('G O A  2 0 2 6', W/2, 135);
+
+  stampCorner(ctx, W-130, 190, 90, GREEN);
+  palmTree(ctx, 90, 250, 0.9, GREEN);
+  sunburst(ctx, 90, 250, 5, 8, GOLD);
+
+  const pSize=440, pX=(W-pSize)/2, pY=210;
+  ctx.beginPath(); ctx.arc(pX+pSize/2, pY+pSize/2, pSize/2+22, 0, Math.PI*2);
+  ctx.strokeStyle=CORAL; ctx.lineWidth=10; ctx.stroke();
+  ctx.save();
+  ctx.setLineDash([4,6]);
+  ctx.beginPath(); ctx.arc(pX+pSize/2, pY+pSize/2, pSize/2+10, 0, Math.PI*2);
+  ctx.strokeStyle=GREEN; ctx.lineWidth=3; ctx.stroke();
+  ctx.restore();
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(pX+pSize/2, pY+pSize/2, pSize/2, 0, Math.PI*2);
+  ctx.clip();
+  coverDraw(ctx, img, pX, pY, pSize, pSize);
+  ctx.restore();
+  ctx.beginPath(); ctx.arc(pX+pSize/2, pY+pSize/2, pSize/2, 0, Math.PI*2);
+  ctx.strokeStyle=GREEN; ctx.lineWidth=6; ctx.stroke();
+
+  const plateY = pY+pSize+50;
+  roundRectPath(ctx, 70, plateY, W-140, 66, 12);
+  ctx.fillStyle = GOLD; ctx.fill();
+  ctx.strokeStyle = GREEN; ctx.lineWidth=3;
+  roundRectPath(ctx, 70, plateY, W-140, 66, 12); ctx.stroke();
+  ctx.fillStyle = INK;
+  ctx.font='800 40px -apple-system, Helvetica, sans-serif';
+  ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillText(name, W/2, plateY+35);
+
+  pill(ctx, W/2-190, plateY+86, 380, 52, CORAL, '#fff', role.toUpperCase(), '800 24px -apple-system, Helvetica, sans-serif');
+
+  const title = TITLES[Math.floor(Math.random()*TITLES.length)];
+  ctx.fillStyle = GREEN;
+  ctx.font='italic 700 28px -apple-system, Helvetica, sans-serif';
+  ctx.textAlign='center';
+  ctx.fillText('"' + title + '"', W/2, plateY+180);
+
+  dashedTearLine(ctx, 70, plateY+220, W-70, plateY+220, GREEN);
+  waveLine(ctx, 70, plateY+250, W-140, 6, CORAL);
+
+  ctx.textAlign='left';
+  ctx.font='700 20px -apple-system, Helvetica, sans-serif';
+  ctx.fillStyle = GREEN;
+  const idNum = 'HH-GOA-' + Math.floor(1000+Math.random()*8999);
+  ctx.fillText('BUILDER ID  #' + idNum, 70, plateY+300);
+  ctx.font='600 18px -apple-system, Helvetica, sans-serif';
+  ctx.fillStyle = '#5a6b5f';
+  ctx.fillText('#FrameInGoa', 70, plateY+330);
+
+  barcode(ctx, W-330, plateY+280, 260, 50, GREEN);
+}
+
+// ---------- download / share ----------
+downloadBtn.addEventListener('click', ()=>{
+  const link = document.createElement('a');
+  link.download = 'hh-goa-2026.png';
+  link.href = canvas.toDataURL('image/png');
+  link.click();
+});
+
+shareBtn.addEventListener('click', async ()=>{
+  shareStatus.textContent = '';
+  const caption = "I'm building at HH Goa 2026 🌴 #FrameInGoa";
+  canvas.toBlob(async (blob)=>{
+    const file = new File([blob], 'hh-goa-2026.png', {type:'image/png'});
+    if(navigator.canShare && navigator.canShare({files:[file]})){
+      try{
+        await navigator.share({files:[file], text: caption});
+        return;
+      }catch(err){}
+    }
+    const url = 'https://twitter.com/intent/tweet?text=' + encodeURIComponent(caption);
+    window.open(url, '_blank');
+    shareStatus.textContent = 'Image downloaded — attach it manually in the X post that just opened.';
+    const link = document.createElement('a');
+    link.download = 'hh-goa-2026.png';
+    link.href = canvas.toDataURL('image/png');
+    link.click();
+  }, 'image/png');
+});
+</script>
+</body>
+</html>
