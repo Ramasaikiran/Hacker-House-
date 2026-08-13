@@ -68,6 +68,21 @@
   .row2{display:flex; gap:8px;}
   .row2 > div{flex:1;}
   footer{text-align:center; font-size:11px; color:#4f6b58; margin-top:20px; letter-spacing:1px;}
+
+  /* live animated sea, decorative only — the exported PNG is a static image */
+  .sea-strip{
+    position:relative; height:70px; overflow:hidden; border-radius:12px;
+    margin-top:18px; background:linear-gradient(180deg,#0f6659 0%,#0a4a41 100%);
+  }
+  .sea-strip svg{ position:absolute; bottom:0; left:0; width:200%; height:100%; }
+  .sea-strip .wave1{ animation:drift 7s linear infinite; opacity:0.9; }
+  .sea-strip .wave2{ animation:drift 11s linear infinite reverse; opacity:0.6; }
+  @keyframes drift{ from{transform:translateX(0);} to{transform:translateX(-50%);} }
+  .sea-label{
+    position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+    font-size:11px; letter-spacing:2px; color:#f6ecd4; font-weight:700; text-transform:uppercase;
+    text-shadow:0 1px 3px rgba(0,0,0,0.4);
+  }
 </style>
 </head>
 <body>
@@ -117,6 +132,14 @@
     <div class="status" id="shareStatus"></div>
   </div>
 
+</div>
+
+<div class="wrap">
+  <div class="sea-strip">
+    <svg class="wave1" viewBox="0 0 200 40" preserveAspectRatio="none"><path d="M0 20 Q 12.5 5 25 20 T 50 20 T 75 20 T 100 20 T 125 20 T 150 20 T 175 20 T 200 20 V40 H0 Z" fill="#f2b632" opacity="0.5"/></svg>
+    <svg class="wave2" viewBox="0 0 200 40" preserveAspectRatio="none"><path d="M0 22 Q 12.5 10 25 22 T 50 22 T 75 22 T 100 22 T 125 22 T 150 22 T 175 22 T 200 22 V40 H0 Z" fill="#e85c6b" opacity="0.4"/></svg>
+    <div class="sea-label">Goa · Private Beach Resort</div>
+  </div>
 </div>
 
 <footer>#FrameInGoa · HH GOA 2026</footer>
@@ -366,6 +389,101 @@ function beachStrip(ctx, x, y, w, color, sandColor){
   ctx.restore();
 }
 
+function resortBuilding(ctx, x, y, scale, color){
+  ctx.save();
+  ctx.translate(x,y);
+  ctx.scale(scale,scale);
+  ctx.fillStyle = color;
+  // main block
+  ctx.fillRect(-46,-58,92,58);
+  // roof
+  ctx.beginPath();
+  ctx.moveTo(-56,-58);
+  ctx.lineTo(0,-84);
+  ctx.lineTo(56,-58);
+  ctx.closePath();
+  ctx.fill();
+  // windows (cut out)
+  ctx.save();
+  ctx.globalCompositeOperation = 'destination-out';
+  for(let i=-1;i<=1;i++){
+    ctx.fillRect(i*28-8,-44,16,16);
+  }
+  ctx.fillRect(-9,-24,18,24); // door
+  ctx.restore();
+  ctx.restore();
+}
+
+function beachScene(ctx, x, y, w, h, deep, mid, foam, sand, accent){
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(x,y,w,h);
+  ctx.clip();
+
+  // sea gradient
+  const seaH = h*0.62;
+  const g = ctx.createLinearGradient(0,y,0,y+seaH);
+  g.addColorStop(0, mid);
+  g.addColorStop(1, deep);
+  ctx.fillStyle = g;
+  ctx.fillRect(x,y,w,seaH);
+
+  // layered foam waves
+  function waveBand(offsetY, amp, freq, phase, color, alpha){
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(x, y+offsetY);
+    for(let i=0;i<=w;i+=8){
+      ctx.lineTo(x+i, y+offsetY+Math.sin(i/freq+phase)*amp);
+    }
+    ctx.lineTo(x+w, y+seaH+40);
+    ctx.lineTo(x, y+seaH+40);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+  waveBand(seaH*0.5, 8, 24, 0, foam, 0.35);
+  waveBand(seaH*0.72, 7, 30, 2, foam, 0.5);
+  waveBand(seaH*0.9, 6, 20, 4, foam, 0.8);
+
+  // sand
+  ctx.fillStyle = sand;
+  ctx.fillRect(x, y+seaH, w, h-seaH);
+  // sand texture dots
+  ctx.fillStyle = accent;
+  ctx.globalAlpha = 0.25;
+  for(let i=0;i<24;i++){
+    const rx = x + (i*97 % w);
+    const ry = y+seaH + 6 + (i*53 % (h-seaH-10));
+    ctx.beginPath(); ctx.arc(rx,ry,1.6,0,Math.PI*2); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+
+  // resort building + palms on the sand
+  resortBuilding(ctx, x + w*0.5, y+seaH+ (h-seaH)*0.62, 0.62, accent);
+  palmTree(ctx, x + w*0.14, y+seaH+(h-seaH)*0.7, 0.75, accent);
+  palmTree(ctx, x + w*0.86, y+seaH+(h-seaH)*0.7, 0.75, accent);
+
+  // sun glint on water
+  ctx.save();
+  ctx.strokeStyle = foam;
+  ctx.globalAlpha = 0.5;
+  ctx.lineWidth = 3;
+  for(let i=0;i<4;i++){
+    const yy = y+18+i*14;
+    const len = 30-i*5;
+    ctx.beginPath();
+    ctx.moveTo(x+w/2-len, yy);
+    ctx.lineTo(x+w/2+len, yy);
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  ctx.restore();
+}
+
 function barcode(ctx, x, y, w, h, color){
   ctx.save();
   ctx.fillStyle = color;
@@ -395,8 +513,8 @@ function drawFrame(img){
   ctx.setLineDash([]);
   ctx.restore();
 
-  const r = 340;
-  const cx = S/2, cy = S/2 + 20;
+  const r = 290;
+  const cx = S/2, cy = 470;
 
   ctx.beginPath(); ctx.arc(cx,cy,r+34,0,Math.PI*2); ctx.strokeStyle=CORAL; ctx.lineWidth=10; ctx.stroke();
   ctx.beginPath(); ctx.arc(cx,cy,r+18,0,Math.PI*2); ctx.strokeStyle=GOLD; ctx.lineWidth=8; ctx.stroke();
@@ -425,11 +543,11 @@ function drawFrame(img){
   ctx.font = '800 30px -apple-system, Helvetica, sans-serif';
   ctx.fillText('G O A · 2 0 2 6', S/2, 148);
 
-  pill(ctx, S/2-200, 918, 400, 52, CORAL, '#fff', '#FrameInGoa', '800 24px -apple-system, Helvetica, sans-serif');
+  pill(ctx, S/2-200, 828, 400, 52, CORAL, '#fff', '#FrameInGoa', '800 24px -apple-system, Helvetica, sans-serif');
 
   stampCorner(ctx, S-150, 40, 110, GREEN);
   sunburst(ctx, 90, 90, 26, 10, GOLD);
-  beachStrip(ctx, margin*0.55, S-margin*0.55-52, S-margin*1.1, GREEN, '#ead9ad');
+  beachScene(ctx, margin*0.55, S-margin*0.55-140, S-margin*1.1, 140, '#0a4a41', '#0f6659', '#eaf3ea', '#ead9ad', GREEN);
 }
 
 // ================= CARD =================
@@ -506,18 +624,18 @@ function drawCard(img, name, role){
 
   dashedTearLine(ctx, 70, plateY+220, W-70, plateY+220, GREEN);
 
-  beachStrip(ctx, 34, plateY+236, W-68, GREEN, '#ead9ad');
+  beachScene(ctx, 34, plateY+236, W-68, 150, '#0a4a41', '#0f6659', '#eaf3ea', '#ead9ad', GREEN);
 
   ctx.textAlign='left';
   ctx.font='700 20px -apple-system, Helvetica, sans-serif';
   ctx.fillStyle = GREEN;
   const idNum = 'HH-GOA-' + Math.floor(1000+Math.random()*8999);
-  ctx.fillText('BUILDER ID  #' + idNum, 70, plateY+330);
+  ctx.fillText('BUILDER ID  #' + idNum, 70, plateY+420);
   ctx.font='600 18px -apple-system, Helvetica, sans-serif';
   ctx.fillStyle = '#5a6b5f';
-  ctx.fillText('#FrameInGoa', 70, plateY+360);
+  ctx.fillText('#FrameInGoa', 70, plateY+450);
 
-  barcode(ctx, W-330, plateY+310, 260, 50, GREEN);
+  barcode(ctx, W-330, plateY+400, 260, 50, GREEN);
 }
 
 // ---------- download / share ----------
